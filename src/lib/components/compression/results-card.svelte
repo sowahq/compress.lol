@@ -12,77 +12,83 @@
 </script>
 
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
-	import * as Alert from '$lib/components/ui/alert/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
+	import { DownloadTrigger } from '@ark-ui/svelte/download-trigger';
+	import Download from '@lucide/svelte/icons/download';
 	import * as m from '$lib/paraglide/messages.js';
 	import { formatFileSize } from '$lib/format';
+	import { outputFileName } from '$lib/compression/compressor';
 
 	interface Props {
-		audioOnly: boolean;
-		result: CompressionResult | null;
+		result: CompressionResult;
 		onDownload: () => void;
+		onReset: () => void;
 	}
 
-	let { audioOnly, result, onDownload }: Props = $props();
+	let { result, onDownload, onReset }: Props = $props();
 
-	const targetMet = $derived(result?.targetMet ?? false);
-	const compressedSize = $derived(result?.data.length ?? 0);
+	const compressedSize = $derived(result.data.length);
 	const reduction = $derived(
-		result && result.originalSize > 0 ? (1 - compressedSize / result.originalSize) * 100 : 0
+		result.originalSize > 0 ? (1 - compressedSize / result.originalSize) * 100 : 0
 	);
-	const showsAudioResult = $derived(result ? result.audioOnly : audioOnly);
+	const downloadName = $derived(
+		outputFileName({
+			fileName: result.fileName,
+			audioOnly: result.audioOnly,
+			muteSound: result.muteSound,
+			fileTag: result.fileTag
+		})
+	);
+	const createBlob = (): Blob => new Blob([new Uint8Array(result.data)], { type: 'video/mp4' });
 </script>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title>{showsAudioResult ? m.audio_processing_results() : m.results()}</Card.Title>
-		<Card.Description>{m.results_description()}</Card.Description>
-	</Card.Header>
-	<Card.Content class="space-y-4">
-		{#if result}
-			<div class="space-y-3">
-				<div class="flex items-center justify-between">
-					<span class="text-sm font-medium">{m.original_size()}:</span>
-					<Badge variant="secondary">{formatFileSize(result.originalSize)}</Badge>
-				</div>
+<section class="flex h-full flex-col gap-5" aria-live="polite">
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<h2 class="text-lg font-bold">
+			{result.audioOnly ? m.audio_processing_results() : m.results()}
+		</h2>
+		<span
+			class="border-2 border-input px-2 py-1 text-xs font-bold {result.targetMet
+				? 'bg-secondary text-secondary-foreground'
+				: 'bg-destructive text-destructive-foreground'}"
+		>
+			{m.target_met()}: {result.targetMet ? m.yes() : m.no()}
+		</span>
+	</div>
 
-				<div class="flex items-center justify-between">
-					<span class="text-sm font-medium">{m.compressed_size()}:</span>
-					<Badge variant={targetMet ? 'default' : 'destructive'}>
-						{formatFileSize(compressedSize)}
-					</Badge>
-				</div>
+	<p class="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono">
+		<span class="text-muted-foreground line-through">{formatFileSize(result.originalSize)}</span>
+		<span aria-hidden="true">→</span>
+		<span class="text-4xl font-bold">{formatFileSize(compressedSize)}</span>
+	</p>
 
-				<div class="flex items-center justify-between">
-					<span class="text-sm font-medium">{m.size_reduction()}:</span>
-					<Badge variant="outline">{reduction.toFixed(1)}%</Badge>
-				</div>
+	<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t-2 border-input pt-4 text-sm">
+		<dt>{m.size_reduction()}</dt>
+		<dd class="text-end font-mono font-bold">{reduction.toFixed(1)}%</dd>
+	</dl>
 
-				<div class="flex items-center justify-between">
-					<span class="text-sm font-medium">{m.target_met()}:</span>
-					<Badge variant={targetMet ? 'default' : 'destructive'}>
-						{targetMet ? m.yes() : m.no()}
-					</Badge>
-				</div>
+	{#if !result.targetMet}
+		<p role="alert" class="border-2 border-input bg-muted p-3 text-sm">
+			{m.target_size_warning()}
+		</p>
+	{/if}
 
-				{#if !targetMet}
-					<Alert.Root>
-						<Alert.Description>
-							{m.target_size_warning()}
-						</Alert.Description>
-					</Alert.Root>
-				{/if}
-
-				<Button onclick={onDownload} class="w-full">
-					{m.download_compressed()}
-				</Button>
-			</div>
-		{:else}
-			<div class="py-8 text-center text-muted-foreground">
-				{m.upload_compress_message()}
-			</div>
-		{/if}
-	</Card.Content>
-</Card.Root>
+	<div class="mt-auto flex flex-col gap-3">
+		<DownloadTrigger
+			data={createBlob}
+			fileName={downloadName}
+			mimeType="video/mp4"
+			onclick={onDownload}
+			class="flex min-h-12 w-full items-center justify-center gap-2 border-2 border-input bg-primary px-4 text-lg font-bold text-primary-foreground shadow-md transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0"
+		>
+			<Download class="h-5 w-5" aria-hidden="true" />
+			{m.download_compressed()}
+		</DownloadTrigger>
+		<button
+			type="button"
+			onclick={onReset}
+			class="min-h-11 w-full border-2 border-input bg-background px-4 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+		>
+			{m.change_settings()}
+		</button>
+	</div>
+</section>

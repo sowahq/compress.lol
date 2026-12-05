@@ -27,3 +27,8 @@ export const estimateRemainingSeconds = (
 	const rate = percent / ((now - startedAt) / 1000);
 	return rate > 0 ? Math.round((100 - percent) / rate) : null;
 };
+
+export const NUMBER_INPUT_FORMAT: Intl.NumberFormatOptions = {
+	maximumFractionDigits: 1,
+	useGrouping: false
+};

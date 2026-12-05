@@ -1,8 +1,10 @@
 <script lang="ts">
 	import '../app.css';
+	import { LocaleProvider } from '@ark-ui/svelte/locale';
 	import { dev } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import { UMAMI_HOST_URL, UMAMI_SCRIPT_URL } from '$lib/analytics';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 
 	let { children } = $props();
 </script>
@@ -21,4 +23,6 @@
 	{/if}
 </svelte:head>
 
-{@render children?.()}
+<LocaleProvider locale={getLocale()}>
+	{@render children?.()}
+</LocaleProvider>

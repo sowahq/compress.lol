@@ -1,5 +1,6 @@
 <script lang="ts">
-	import * as Select from '$lib/components/ui/select/index.js';
+	import CompactSelect from './compact-select.svelte';
+	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, setLocale, locales } from '$lib/paraglide/runtime.js';
 	import Languages from '@lucide/svelte/icons/languages';
 	import { browser } from '$app/environment';
@@ -52,49 +53,31 @@
 		};
 	});
 
-	function handleLanguageChange(value: string | undefined) {
-		if (value && browser && locales.includes(value as Locale)) {
+	function handleLanguageChange(value: string) {
+		if (browser && locales.includes(value as Locale)) {
 			setLocale(value as Locale, { reload: true });
 		}
 	}
 </script>
 
-<Select.Root type="single" value={currentLang} onValueChange={handleLanguageChange}>
-	<Select.Trigger class="flex h-8 w-20 items-center gap-2">
-		<Languages class="h-4 w-4" />
-		{#if languages.find((lang) => lang.value === currentLang)?.flagSrc}
-			<img
-				src={languages.find((lang) => lang.value === currentLang)!.flagSrc}
-				alt=""
-				class="h-4 w-4 object-contain"
-				aria-hidden="true"
-			/>
+<CompactSelect
+	items={languages}
+	value={currentLang}
+	label={m.language_label()}
+	onchange={handleLanguageChange}
+>
+	{#snippet triggerPrefix()}
+		<Languages class="h-4 w-4" aria-hidden="true" />
+	{/snippet}
+	{#snippet icon(lang)}
+		{#if lang.flagSrc}
+			<img src={lang.flagSrc} alt="" class="h-4 w-4 object-contain" aria-hidden="true" />
 		{:else}
 			<span
 				class="inline-flex h-4 w-4 items-center justify-center text-base leading-none"
 				style="font-variant-emoji: emoji;"
+				aria-hidden="true">{lang.flag}</span
 			>
-				{languages.find((lang) => lang.value === currentLang)?.flag}
-			</span>
 		{/if}
-	</Select.Trigger>
-	<Select.Content>
-		<Select.Group>
-			{#each languages as lang}
-				<Select.Item value={lang.value}>
-					<div class="flex items-center gap-2">
-						{#if lang.flagSrc}
-							<img src={lang.flagSrc} alt="" class="h-4 w-4 object-contain" aria-hidden="true" />
-						{:else}
-							<span
-								class="inline-flex h-4 w-4 items-center justify-center text-base leading-none"
-								style="font-variant-emoji: emoji;">{lang.flag}</span
-							>
-						{/if}
-						<span>{lang.label}</span>
-					</div>
-				</Select.Item>
-			{/each}
-		</Select.Group>
-	</Select.Content>
-</Select.Root>
+	{/snippet}
+</CompactSelect>

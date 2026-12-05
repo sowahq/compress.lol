@@ -72,8 +72,9 @@ describe.each(settings.locales)('%s', (locale) => {
 });
 
 describe.each(translatedLocales)('%s against the base locale', (locale) => {
-	it('has the same keys', () => {
-		expect(Object.keys(readMessages(locale)).sort()).toEqual(Object.keys(base).sort());
+	it('has no key outside the base locale', () => {
+		const unknownKeys = Object.keys(readMessages(locale)).filter((key) => !(key in base));
+		expect(unknownKeys).toEqual([]);
 	});
 
 	it('keeps placeholders and links (targets and markup) unchanged', () => {

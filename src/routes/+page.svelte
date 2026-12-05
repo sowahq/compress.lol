@@ -5,6 +5,14 @@
 	import Loader from '@lucide/svelte/icons/loader-circle';
 	import Upload from '@lucide/svelte/icons/upload';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale, locales } from '$lib/paraglide/runtime.js';
+	import {
+		OG_IMAGE,
+		localizedPageUrl,
+		openGraphLocale,
+		pageAlternates,
+		structuredDataScript
+	} from '$lib/seo';
 	import LanguageSelector from '$lib/components/ui/selector/language-selector.svelte';
 	import ThemeSelector from '$lib/components/ui/selector/theme-selector.svelte';
 	import AdvancedSettings from '$lib/components/compression/advanced-settings.svelte';
@@ -47,6 +55,8 @@
 		type ProcessingMode
 	} from '$lib/analytics';
 	import { carriesFiles, nextDragDepth } from '$lib/file-drop';
+
+	const canonicalUrl = localizedPageUrl('/', getLocale());
 
 	let ffmpegLoading = $state(false);
 	let isAnalyzing = $state(false);
@@ -320,22 +330,35 @@
 	<title>{m.app_title()} - {m.app_subtitle()}</title>
 	<meta name="description" content={m.app_subtitle()} />
 	<meta name="theme-color" content="#e50019" />
+	<link rel="canonical" href={canonicalUrl} />
+	{#each pageAlternates('/') as alternate (alternate.hreflang)}
+		<link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />
+	{/each}
 
 	<!-- Open Graph / Facebook -->
 	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content={m.app_title()} />
+	<meta property="og:locale" content={openGraphLocale(getLocale())} />
+	{#each locales.filter((locale) => locale !== getLocale()) as locale (locale)}
+		<meta property="og:locale:alternate" content={openGraphLocale(locale)} />
+	{/each}
 	<meta property="og:title" content="{m.app_title()} - {m.app_subtitle()}" />
 	<meta property="og:description" content={m.app_subtitle()} />
-	<meta property="og:url" content="https://compress.lol" />
-	<meta property="og:image" content="https://compress.lol/og.png" />
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="compress.lol logo and name" />
+	<meta property="og:url" content={canonicalUrl} />
+	<meta property="og:image" content={OG_IMAGE.url} />
+	<meta property="og:image:type" content={OG_IMAGE.type} />
+	<meta property="og:image:width" content={String(OG_IMAGE.width)} />
+	<meta property="og:image:height" content={String(OG_IMAGE.height)} />
+	<meta property="og:image:alt" content={OG_IMAGE.alt} />
 
 	<!-- Twitter -->
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content="{m.app_title()} - {m.app_subtitle()}" />
 	<meta name="twitter:description" content={m.app_subtitle()} />
-	<meta name="twitter:image" content="https://compress.lol/og.png" />
+	<meta name="twitter:image" content={OG_IMAGE.url} />
+	<meta name="twitter:image:alt" content={OG_IMAGE.alt} />
+
+	{@html structuredDataScript}
 </svelte:head>
 
 <svelte:window

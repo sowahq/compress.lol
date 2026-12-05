@@ -1,3 +1,5 @@
 # allow crawling everything by default
 User-agent: *
-Disallow:
+Allow: /
+
+Sitemap: https://compress.lol/sitemap.xml

@@ -17,6 +17,7 @@
 		"deploy": "npm run build && wrangler deploy"
 	},
 	"devDependencies": {
+		"@ark-ui/svelte": "^5.25.1",
 		"@inlang/paraglide-js": "^2.0.0",
 		"@internationalized/date": "^3.8.1",
 		"@lucide/svelte": "^0.546.0",

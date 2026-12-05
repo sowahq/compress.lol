@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { Label } from '$lib/components/ui/label/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
+	import { Collapsible } from '@ark-ui/svelte/collapsible';
+	import { NumberInput } from '@ark-ui/svelte/number-input';
 	import Settings from '@lucide/svelte/icons/settings';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import * as m from '$lib/paraglide/messages.js';
+	import { NUMBER_INPUT_FORMAT } from '$lib/format';
 	import SettingToggle from './setting-toggle.svelte';
 
 	interface Props {
@@ -24,80 +25,73 @@
 		skipLastSeconds = $bindable()
 	}: Props = $props();
 
-	let open = $state(false);
+	const trimFields = [
+		{
+			label: m.skip_first_seconds,
+			get: () => skipFirstSeconds,
+			set: (value: number) => (skipFirstSeconds = value)
+		},
+		{
+			label: m.skip_last_seconds,
+			get: () => skipLastSeconds,
+			set: (value: number) => (skipLastSeconds = value)
+		}
+	];
 </script>
 
-<div class="rounded-lg border">
-	<button
-		onclick={() => (open = !open)}
-		class="flex w-full items-center justify-between rounded-t-lg p-3 text-left transition-colors hover:bg-accent/50"
+<Collapsible.Root class="border-t-2 border-input">
+	<Collapsible.Trigger
+		class="flex min-h-11 w-full items-center justify-between gap-2 py-2 text-start text-sm font-bold focus-visible:outline-2 focus-visible:outline-ring"
 	>
-		<div class="flex items-center gap-2">
-			<Settings class="h-4 w-4" />
-			<span class="text-sm font-medium">{m.advanced_settings()}</span>
-		</div>
-		<ChevronDown class="h-4 w-4 transition-transform duration-200 {open ? 'rotate-180' : ''}" />
-	</button>
+		<span class="flex items-center gap-2">
+			<Settings class="h-4 w-4" aria-hidden="true" />
+			{m.advanced_settings()}
+		</span>
+		<Collapsible.Indicator class="transition-transform data-[state=open]:rotate-180">
+			<ChevronDown class="h-4 w-4" aria-hidden="true" />
+		</Collapsible.Indicator>
+	</Collapsible.Trigger>
 
-	<div
-		class="grid transition-[grid-template-rows] duration-300 ease-in-out {open
-			? 'grid-rows-[1fr]'
-			: 'grid-rows-[0fr]'}"
-	>
-		<div class="overflow-hidden">
-			<div class="space-y-4 border-t p-3">
-				<SettingToggle
-					id="audio-only-mode"
-					label={m.audio_only_mode()}
-					description={m.audio_only_mode_description()}
-					bind:checked={audioOnlyMode}
-				/>
-				<SettingToggle
-					id="mute-sound"
-					label={m.mute_sound()}
-					description={m.mute_sound_description()}
-					bind:checked={muteSound}
-				/>
-				<SettingToggle
-					id="preserve-original-fps"
-					label={m.preserve_original_fps()}
-					description={m.preserve_original_fps_description()}
-					bind:checked={preserveOriginalFps}
-				/>
-				<div class="flex flex-col space-y-3">
-					<SettingToggle
-						id="trim-video"
-						label={m.trim_video()}
-						description={m.trim_video_description()}
-						bind:checked={trimVideo}
-					/>
+	<Collapsible.Content class="space-y-4 pt-2 pb-4">
+		<SettingToggle
+			label={m.audio_only_mode()}
+			description={m.audio_only_mode_description()}
+			bind:checked={audioOnlyMode}
+		/>
+		<SettingToggle
+			label={m.mute_sound()}
+			description={m.mute_sound_description()}
+			bind:checked={muteSound}
+		/>
+		<SettingToggle
+			label={m.preserve_original_fps()}
+			description={m.preserve_original_fps_description()}
+			bind:checked={preserveOriginalFps}
+		/>
+		<SettingToggle
+			label={m.trim_video()}
+			description={m.trim_video_description()}
+			bind:checked={trimVideo}
+		/>
 
-					{#if trimVideo}
-						<div class="grid grid-cols-2 gap-4 pl-7">
-							<div class="space-y-1.5">
-								<Label for="skip-first" class="text-xs">{m.skip_first_seconds()}</Label>
-								<Input
-									id="skip-first"
-									type="number"
-									min="0"
-									bind:value={skipFirstSeconds}
-									class="h-8 text-sm"
-								/>
-							</div>
-							<div class="space-y-1.5">
-								<Label for="skip-last" class="text-xs">{m.skip_last_seconds()}</Label>
-								<Input
-									id="skip-last"
-									type="number"
-									min="0"
-									bind:value={skipLastSeconds}
-									class="h-8 text-sm"
-								/>
-							</div>
-						</div>
-					{/if}
-				</div>
+		{#if trimVideo}
+			<div class="grid grid-cols-2 gap-4 ps-13">
+				{#each trimFields as field (field.label)}
+					<NumberInput.Root
+						defaultValue={String(field.get())}
+						onValueChange={(details) =>
+							field.set(Number.isNaN(details.valueAsNumber) ? 0 : details.valueAsNumber)}
+						min={0}
+						formatOptions={NUMBER_INPUT_FORMAT}
+						class="space-y-1.5"
+					>
+						<NumberInput.Label class="text-xs font-medium">{field.label()}</NumberInput.Label>
+						<NumberInput.Input
+							class="h-9 w-full border-2 border-input bg-background px-2 font-mono text-sm"
+						/>
+					</NumberInput.Root>
+				{/each}
 			</div>
-		</div>
-	</div>
-</div>
+		{/if}
+	</Collapsible.Content>
+</Collapsible.Root>

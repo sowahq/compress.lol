@@ -1,13 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import * as Card from '$lib/components/ui/card/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import { Progress } from '$lib/components/ui/progress/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
-	import { Label } from '$lib/components/ui/label/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
-	import * as Alert from '$lib/components/ui/alert/index.js';
+	import { FileUpload } from '@ark-ui/svelte/file-upload';
+	import { Progress } from '@ark-ui/svelte/progress';
 	import Loader from '@lucide/svelte/icons/loader-circle';
+	import Upload from '@lucide/svelte/icons/upload';
 	import * as m from '$lib/paraglide/messages.js';
 	import LanguageSelector from '$lib/components/ui/selector/language-selector.svelte';
 	import ThemeSelector from '$lib/components/ui/selector/theme-selector.svelte';
@@ -30,7 +26,6 @@
 	import {
 		CompressionJobError,
 		createCompressor,
-		outputFileName,
 		requiredTargetSize,
 		validateVideoFile,
 		type VideoAnalysis
@@ -61,7 +56,6 @@
 	let progress = $state(0);
 	let encodeAttempt = $state(0);
 	let selectedFile = $state<File | null>(null);
-	let fileInput = $state<HTMLInputElement | null>(null);
 	let dragDepth = $state(0);
 	let result = $state<CompressionResult | null>(null);
 	let errorMessage = $state('');
@@ -193,14 +187,6 @@
 		return true;
 	};
 
-	const handleFileSelect = (event: Event): void => {
-		const input = event.currentTarget;
-		if (!(input instanceof HTMLInputElement)) return;
-		if (!selectFile(input.files?.[0])) {
-			input.value = '';
-		}
-	};
-
 	const handleDragEnter = (event: DragEvent): void => {
 		if (!carriesFiles(event.dataTransfer?.types)) return;
 		event.preventDefault();
@@ -226,11 +212,7 @@
 		dragDepth = nextDragDepth(dragDepth, 'drop');
 		const file = event.dataTransfer?.files[0];
 		if (isProcessing || !file) return;
-		if (selectFile(file) && fileInput) {
-			const selection = new DataTransfer();
-			selection.items.add(file);
-			fileInput.files = selection.files;
-		}
+		selectFile(file);
 	};
 
 	const compressVideo = async (): Promise<void> => {
@@ -311,27 +293,16 @@
 		}
 	};
 
-	const downloadVideo = (): void => {
+	const trackDownload = (): void => {
 		if (!result) return;
-
-		const blob = new Blob([new Uint8Array(result.data)], { type: 'video/mp4' });
-		const url = URL.createObjectURL(blob);
-		const anchor = document.createElement('a');
-		anchor.download = outputFileName({
-			fileName: result.fileName,
-			audioOnly: result.audioOnly,
-			muteSound: result.muteSound,
-			fileTag: result.fileTag
-		});
-		anchor.href = url;
-		document.body.appendChild(anchor);
-		anchor.click();
 		trackEvent('video_downloaded', {
 			mode: result.audioOnly ? 'audio_only' : 'compress',
 			target: result.targetId
 		});
-		document.body.removeChild(anchor);
-		URL.revokeObjectURL(url);
+	};
+
+	const clearResult = (): void => {
+		result = null;
 	};
 
 	const handleTargetChange = (selection: TargetSelection): void => {
@@ -348,7 +319,7 @@
 <svelte:head>
 	<title>{m.app_title()} - {m.app_subtitle()}</title>
 	<meta name="description" content={m.app_subtitle()} />
-	<meta name="theme-color" content="#ff3333" />
+	<meta name="theme-color" content="#e50019" />
 
 	<!-- Open Graph / Facebook -->
 	<meta property="og:type" content="website" />
@@ -386,174 +357,192 @@
 	</div>
 {/if}
 
-<div class="container mx-auto max-w-4xl p-6">
-	<div class="mb-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-		<h1 class="mb-2 text-4xl font-bold">{m.app_title()}</h1>
+<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+	<header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+		<div>
+			<h1 class="text-4xl font-bold">{m.app_title()}</h1>
+			<p class="mt-1 text-muted-foreground">{m.app_subtitle()}</p>
+		</div>
 		<div class="flex items-center gap-2">
 			<LanguageSelector />
 			<ThemeSelector />
 		</div>
-	</div>
-	<div class="mb-8 text-center">
-		<p class="text-muted-foreground">{m.app_subtitle()}</p>
-	</div>
-
-	{#if ffmpegLoading || isAnalyzing}
-		<div class="mb-6 flex items-center justify-center gap-1">
-			<Loader class="h-5 w-5 animate-spin text-primary" />
-			<span class="text-sm text-muted-foreground">{m.loading()}</span>
-		</div>
-	{/if}
+	</header>
 
 	{#if errorMessage}
-		<Alert.Root class="mb-6 border-destructive">
-			<Alert.Description>{errorMessage}</Alert.Description>
-		</Alert.Root>
+		<p role="alert" class="mb-6 border-2 border-destructive bg-background p-3 text-sm font-medium">
+			{errorMessage}
+		</p>
 	{/if}
 
-	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>{m.upload_video()}</Card.Title>
-				<Card.Description>{m.upload_description()}</Card.Description>
-			</Card.Header>
-			<Card.Content class="space-y-4">
-				<div>
-					<Label for="video-upload">{m.choose_video_file()}</Label>
-					<Input
-						id="video-upload"
-						bind:ref={fileInput}
-						type="file"
-						accept="video/*"
-						onchange={handleFileSelect}
-						disabled={isProcessing}
-						class="mt-2"
-					/>
-				</div>
-
-				{#if videoMetadata}
-					<div class="space-y-2">
-						<h4 class="font-medium">{m.video_information()}</h4>
-						<div class="grid grid-cols-2 gap-2 text-sm">
-							<div>{m.duration()}: {formatDuration(videoMetadata.duration)}</div>
-							<div>{m.resolution()}: {videoMetadata.resolution}</div>
-							<div>{m.size()}: {formatFileSize(videoMetadata.size)}</div>
-							<div>FPS: {videoMetadata.fps}</div>
-							<div class="col-span-2">
-								{m.motion_level()}:
-								<Badge variant={videoMetadata.hasMotion ? 'destructive' : 'secondary'}>
-									{videoMetadata.hasMotion ? m.high_motion() : m.low_motion()}
-								</Badge>
-							</div>
-						</div>
+	<main class="grid border-2 border-input bg-card text-card-foreground shadow-md lg:grid-cols-2">
+		<div class="border-b-2 border-input p-5 sm:p-6 lg:border-e-2 lg:border-b-0">
+			<FileUpload.Root
+				maxFiles={1}
+				allowDrop={false}
+				disabled={isProcessing}
+				onFileAccept={(details) => selectFile(details.files[0])}
+				class="h-full"
+			>
+				<FileUpload.Label class="sr-only">{m.choose_video_file()}</FileUpload.Label>
+				{#if selectedFile}
+					<div class="flex h-full flex-col gap-4">
+						<h2 class="text-lg font-bold">{m.video_information()}</h2>
+						<p class="truncate font-mono text-sm" title={selectedFile.name}>{selectedFile.name}</p>
+						{#if videoMetadata}
+							<dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t-2 border-input pt-4 text-sm">
+								<div>
+									<dt class="text-muted-foreground">{m.duration()}</dt>
+									<dd class="font-mono">{formatDuration(videoMetadata.duration)}</dd>
+								</div>
+								<div>
+									<dt class="text-muted-foreground">{m.resolution()}</dt>
+									<dd class="font-mono">{videoMetadata.resolution}</dd>
+								</div>
+								<div>
+									<dt class="text-muted-foreground">{m.size()}</dt>
+									<dd class="font-mono">{formatFileSize(videoMetadata.size)}</dd>
+								</div>
+								<div>
+									<dt class="text-muted-foreground">FPS</dt>
+									<dd class="font-mono">{videoMetadata.fps}</dd>
+								</div>
+								<div class="col-span-2">
+									<dt class="text-muted-foreground">{m.motion_level()}</dt>
+									<dd class="font-medium">
+										{videoMetadata.hasMotion ? m.high_motion() : m.low_motion()}
+									</dd>
+								</div>
+							</dl>
+						{/if}
+						<FileUpload.Trigger
+							class="mt-auto min-h-11 w-full border-2 border-input bg-background px-4 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+						>
+							{m.choose_video_file()}
+						</FileUpload.Trigger>
 					</div>
-				{/if}
-
-				<TargetPicker selection={targetSelection} onchange={handleTargetChange} />
-
-				<AdvancedSettings
-					bind:audioOnlyMode
-					bind:muteSound
-					bind:preserveOriginalFps
-					bind:trimVideo
-					bind:skipFirstSeconds
-					bind:skipLastSeconds
-				/>
-
-				{#if isFileSmallerThanTarget}
-					<Alert.Root
-						class="border-yellow-500/70 bg-yellow-500/10 text-yellow-900 dark:text-yellow-100"
+				{:else}
+					<FileUpload.Dropzone
+						aria-label={m.choose_video_file()}
+						class="flex h-full min-h-72 cursor-pointer flex-col items-center justify-center gap-4 border-2 border-dashed border-input bg-muted p-6 text-center hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
 					>
-						<Alert.Description>{m.small_video_warning()}</Alert.Description>
-					</Alert.Root>
+						<Upload class="h-8 w-8" aria-hidden="true" />
+						<span class="text-2xl font-bold">{m.drop_video_here()}</span>
+						<span class="text-sm text-muted-foreground">{m.upload_description()}</span>
+						<span
+							class="border-2 border-input bg-primary px-4 py-2 font-bold text-primary-foreground shadow-sm"
+						>
+							{m.choose_video_file()}
+						</span>
+					</FileUpload.Dropzone>
 				{/if}
+				<FileUpload.HiddenInput accept="video/*" />
+			</FileUpload.Root>
+		</div>
 
-				{#if isTargetUnreachable}
-					<Alert.Root class="border-destructive">
-						<Alert.Description>
-							{m.target_unreachable_error({ minimum: formatFileSize(minimumSize) })}
-						</Alert.Description>
-					</Alert.Root>
-				{/if}
+		<div class="p-5 sm:p-6">
+			{#if result}
+				<ResultsCard {result} onDownload={trackDownload} onReset={clearResult} />
+			{:else}
+				<div class="flex h-full flex-col gap-5">
+					<TargetPicker selection={targetSelection} onchange={handleTargetChange} />
 
-				<Button
-					onclick={compressVideo}
-					disabled={!selectedFile ||
-						!videoMetadata ||
-						(!target && !audioOnlyMode) ||
-						isAnalyzing ||
-						isProcessing ||
-						isTargetUnreachable}
-					class="w-full"
-				>
-					{#if isProcessing}
-						{audioOnlyMode ? m.processing_audio() : m.compressing()}
-					{:else}
-						{audioOnlyMode ? m.process_audio_only() : m.compress_video()}
+					<AdvancedSettings
+						bind:audioOnlyMode
+						bind:muteSound
+						bind:preserveOriginalFps
+						bind:trimVideo
+						bind:skipFirstSeconds
+						bind:skipLastSeconds
+					/>
+
+					{#if isFileSmallerThanTarget}
+						<p role="status" class="border-2 border-input bg-secondary/30 p-3 text-sm">
+							{m.small_video_warning()}
+						</p>
 					{/if}
-				</Button>
 
-				{#if isProcessing && activeEngine === 'ffmpeg' && !audioOnlyMode}
-					<Alert.Root>
-						<Alert.Description>{m.slow_engine_notice()}</Alert.Description>
-					</Alert.Root>
-				{/if}
+					{#if isTargetUnreachable}
+						<p role="alert" class="border-2 border-destructive p-3 text-sm">
+							{m.target_unreachable_error({ minimum: formatFileSize(minimumSize) })}
+						</p>
+					{/if}
 
-				{#if isProcessing && progress > 0}
-					<div class="space-y-2">
-						<div class="flex justify-between text-sm">
-							<span>
-								{m.progress()}
-								{#if encodeAttempt > 1}
-									({encodeAttempt}/{MAX_ENCODE_ATTEMPTS})
-								{/if}
-							</span>
-							<div class="flex items-center gap-2">
-								<span>{progress}%</span>
-								{#if estimatedTimeRemaining > 0}
-									<span class="text-muted-foreground"
-										>• ~{formatTimeRemaining(estimatedTimeRemaining)}</span
-									>
-								{/if}
-							</div>
-						</div>
-						<Progress value={progress} class="w-full" />
-						{#if activeEngine}
-							<p class="text-center text-xs text-muted-foreground">
-								{m.encoding_with({ engine: ENGINE_NAMES[activeEngine] })}
+					<div class="mt-auto space-y-3">
+						{#if ffmpegLoading || isAnalyzing}
+							<p class="flex items-center gap-2 text-sm text-muted-foreground">
+								<Loader class="h-4 w-4 animate-spin" aria-hidden="true" />
+								{m.loading()}
 							</p>
 						{/if}
+
+						<button
+							type="button"
+							onclick={compressVideo}
+							disabled={!selectedFile ||
+								!videoMetadata ||
+								(!target && !audioOnlyMode) ||
+								isAnalyzing ||
+								isProcessing ||
+								isTargetUnreachable}
+							class="min-h-12 w-full border-2 border-input bg-primary px-4 text-lg font-bold text-primary-foreground shadow-md transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-dashed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+						>
+							{#if isProcessing}
+								{audioOnlyMode ? m.processing_audio() : m.compressing()}
+							{:else}
+								{audioOnlyMode ? m.process_audio_only() : m.compress_video()}
+							{/if}
+						</button>
+
+						{#if isProcessing && activeEngine === 'ffmpeg' && !audioOnlyMode}
+							<p class="border-2 border-input p-3 text-sm">{m.slow_engine_notice()}</p>
+						{/if}
+
+						{#if isProcessing && progress > 0}
+							<Progress.Root value={progress} class="space-y-2">
+								<div class="flex justify-between text-sm">
+									<Progress.Label>
+										{m.progress()}
+										{#if encodeAttempt > 1}
+											({encodeAttempt}/{MAX_ENCODE_ATTEMPTS})
+										{/if}
+									</Progress.Label>
+									<span class="flex items-center gap-2 font-mono">
+										<Progress.ValueText />
+										{#if estimatedTimeRemaining > 0}
+											<span class="text-muted-foreground"
+												>~{formatTimeRemaining(estimatedTimeRemaining)}</span
+											>
+										{/if}
+									</span>
+								</div>
+								<Progress.Track class="h-4 w-full border-2 border-input bg-muted">
+									<Progress.Range class="h-full bg-primary transition-[width]" />
+								</Progress.Track>
+								{#if activeEngine}
+									<p class="text-xs text-muted-foreground">
+										{m.encoding_with({ engine: ENGINE_NAMES[activeEngine] })}
+									</p>
+								{/if}
+							</Progress.Root>
+						{/if}
 					</div>
-				{/if}
-			</Card.Content>
-		</Card.Root>
+				</div>
+			{/if}
+		</div>
+	</main>
 
-		<ResultsCard audioOnly={audioOnlyMode} {result} onDownload={downloadVideo} />
-	</div>
+	<section class="mt-10 space-y-3">
+		<h2 class="text-lg font-bold">{m.how_it_works()}</h2>
+		<ul class="space-y-2 text-sm">
+			<li>{m.how_target_size()}</li>
+			<li>{m.how_motion_detection()}</li>
+			<li>{m.how_lightning_fast()}</li>
+		</ul>
+		<p class="text-sm text-muted-foreground">{m.how_perfect_for()}</p>
+	</section>
 
-	<Card.Root class="mt-6">
-		<Card.Header>
-			<Card.Title>{m.how_it_works()}</Card.Title>
-		</Card.Header>
-		<Card.Content>
-			<div class="space-y-3">
-				<p class="text-sm">
-					🎯 <strong>{m.how_target_size()}</strong>
-				</p>
-				<p class="text-sm">
-					🚀 <strong>{m.how_motion_detection()}</strong>
-				</p>
-				<p class="text-sm">
-					⚡ <strong>{m.how_lightning_fast()}</strong>
-				</p>
-				<p class="text-sm text-muted-foreground">
-					{m.how_perfect_for()}
-				</p>
-			</div>
-		</Card.Content>
-	</Card.Root>
-
-	<footer class="mt-6 pb-6 text-center text-sm text-muted-foreground">
+	<footer class="mt-10 border-t-2 border-input pt-6 pb-6 text-sm text-muted-foreground">
 		<p>{@html m.footer_text()}</p>
 		<p class="italic">{m.footer_subtext()}</p>
 	</footer>

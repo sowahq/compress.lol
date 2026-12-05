@@ -1,5 +1,6 @@
 <script lang="ts">
-	import * as Select from '$lib/components/ui/select/index.js';
+	import CompactSelect from './compact-select.svelte';
+	import * as m from '$lib/paraglide/messages.js';
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
 
@@ -19,6 +20,8 @@
 		if (t === 'frappe') return 'Frappé';
 		return t.charAt(0).toUpperCase() + t.slice(1);
 	}
+
+	const themeItems = themes.map((value) => ({ value, label: toTitle(value) }));
 
 	function applyTheme(theme: Theme) {
 		if (!browser) return;
@@ -40,8 +43,7 @@
 		applyTheme(selectedTheme);
 	});
 
-	function handleThemeChange(value: string | undefined) {
-		if (!value) return;
+	function handleThemeChange(value: string) {
 		if (themes.includes(value as Theme)) {
 			selectedTheme = value as Theme;
 			applyTheme(selectedTheme);
@@ -49,30 +51,19 @@
 	}
 </script>
 
-<Select.Root type="single" value={selectedTheme} onValueChange={handleThemeChange}>
-	<Select.Trigger class="flex h-8 w-20 items-center gap-2">
+<CompactSelect
+	items={themeItems}
+	value={selectedTheme}
+	label={m.theme_label()}
+	onchange={handleThemeChange}
+>
+	{#snippet icon(theme)}
 		<span
 			class="inline-flex h-4 w-4 items-center justify-center text-base leading-none"
 			style="font-variant-emoji: emoji; visibility: {hydrated ? 'visible' : 'hidden'};"
+			aria-hidden="true"
 		>
-			{themeEmojis[selectedTheme]}
+			{themeEmojis[theme.value]}
 		</span>
-	</Select.Trigger>
-	<Select.Content>
-		<Select.Group>
-			{#each themes as t}
-				<Select.Item value={t}>
-					<div class="flex items-center gap-2">
-						<span
-							class="inline-flex h-4 w-4 items-center justify-center text-base leading-none"
-							style="font-variant-emoji: emoji;"
-						>
-							{themeEmojis[t]}
-						</span>
-						<span>{toTitle(t)}</span>
-					</div>
-				</Select.Item>
-			{/each}
-		</Select.Group>
-	</Select.Content>
-</Select.Root>
+	{/snippet}
+</CompactSelect>

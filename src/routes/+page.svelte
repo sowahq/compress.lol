@@ -13,6 +13,7 @@
 		pageAlternates,
 		structuredDataScript
 	} from '$lib/seo';
+	import HomeGuide from '$lib/components/home-guide.svelte';
 	import LanguageSelector from '$lib/components/ui/selector/language-selector.svelte';
 	import ThemeSelector from '$lib/components/ui/selector/theme-selector.svelte';
 	import AdvancedSettings from '$lib/components/compression/advanced-settings.svelte';
@@ -327,8 +328,8 @@
 </script>
 
 <svelte:head>
-	<title>{m.app_title()} - {m.app_subtitle()}</title>
-	<meta name="description" content={m.app_subtitle()} />
+	<title>{m.seo_title()}</title>
+	<meta name="description" content={m.seo_description()} />
 	<meta name="theme-color" content="#e50019" />
 	<link rel="canonical" href={canonicalUrl} />
 	{#each pageAlternates('/') as alternate (alternate.hreflang)}
@@ -342,8 +343,8 @@
 	{#each locales.filter((locale) => locale !== getLocale()) as locale (locale)}
 		<meta property="og:locale:alternate" content={openGraphLocale(locale)} />
 	{/each}
-	<meta property="og:title" content="{m.app_title()} - {m.app_subtitle()}" />
-	<meta property="og:description" content={m.app_subtitle()} />
+	<meta property="og:title" content={m.seo_title()} />
+	<meta property="og:description" content={m.seo_description()} />
 	<meta property="og:url" content={canonicalUrl} />
 	<meta property="og:image" content={OG_IMAGE.url} />
 	<meta property="og:image:type" content={OG_IMAGE.type} />
@@ -353,8 +354,8 @@
 
 	<!-- Twitter -->
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content="{m.app_title()} - {m.app_subtitle()}" />
-	<meta name="twitter:description" content={m.app_subtitle()} />
+	<meta name="twitter:title" content={m.seo_title()} />
+	<meta name="twitter:description" content={m.seo_description()} />
 	<meta name="twitter:image" content={OG_IMAGE.url} />
 	<meta name="twitter:image:alt" content={OG_IMAGE.alt} />
 
@@ -383,8 +384,9 @@
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
 	<header class="mb-8 flex flex-wrap items-end justify-between gap-4">
 		<div>
-			<h1 class="text-4xl font-bold">{m.app_title()}</h1>
-			<p class="mt-1 text-muted-foreground">{m.app_subtitle()}</p>
+			<p class="text-4xl font-bold">{m.app_title()}</p>
+			<h1 class="mt-1 text-lg font-medium">{m.hero_heading()}</h1>
+			<p class="text-sm text-muted-foreground">{m.app_subtitle()}</p>
 		</div>
 		<div class="flex items-center gap-2">
 			<LanguageSelector />
@@ -555,15 +557,7 @@
 		</div>
 	</main>
 
-	<section class="mt-10 space-y-3">
-		<h2 class="text-lg font-bold">{m.how_it_works()}</h2>
-		<ul class="space-y-2 text-sm">
-			<li>{m.how_target_size()}</li>
-			<li>{m.how_motion_detection()}</li>
-			<li>{m.how_lightning_fast()}</li>
-		</ul>
-		<p class="text-sm text-muted-foreground">{m.how_perfect_for()}</p>
-	</section>
+	<HomeGuide />
 
 	<footer class="mt-10 border-t-2 border-input pt-6 pb-6 text-sm text-muted-foreground">
 		<p>{@html m.footer_text()}</p>

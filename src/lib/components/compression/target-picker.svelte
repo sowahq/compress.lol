@@ -58,7 +58,7 @@
 	};
 
 	const optionClass =
-		'flex min-h-11 cursor-pointer items-center justify-between gap-3 border-2 border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted data-[state=checked]:bg-secondary data-[state=checked]:text-secondary-foreground data-[state=checked]:shadow-sm data-focus-visible:outline-2 data-focus-visible:outline-ring';
+		'flex min-h-11 cursor-pointer items-center justify-between gap-3 border-2 border-input bg-background px-3 py-2 text-sm font-medium transition hover:bg-muted motion-safe:active:translate-y-0.5 data-[state=checked]:bg-secondary data-[state=checked]:text-secondary-foreground data-[state=checked]:shadow-sm data-focus-visible:outline-2 data-focus-visible:outline-ring';
 </script>
 
 <Tabs.Root
@@ -77,7 +77,7 @@
 			{#each groups as group (group.id)}
 				<Tabs.Trigger
 					value={group.id}
-					class="min-h-9 px-3 text-sm font-medium data-selected:bg-foreground data-selected:text-background"
+					class="min-h-9 px-3 text-sm font-medium transition-colors hover:bg-muted data-selected:bg-foreground data-selected:text-background"
 				>
 					{group.heading()}
 				</Tabs.Trigger>
@@ -86,7 +86,7 @@
 	</div>
 
 	{#each groups as group (group.id)}
-		<Tabs.Content value={group.id} class="space-y-3">
+		<Tabs.Content value={group.id} class="animate-enter space-y-3">
 			<SegmentGroup.Root
 				value={groupValue(group.id)}
 				onValueChange={(details) => selectPreset(details.value)}

@@ -151,6 +151,27 @@
 	--shadow-lg: var(--shadow-lg);
 	--shadow-xl: var(--shadow-xl);
 	--shadow-2xl: var(--shadow-2xl);
+
+	--animate-collapse-open: collapse-open 200ms ease-out;
+	--animate-collapse-close: collapse-close 200ms ease-out;
+
+	@keyframes collapse-open {
+		from {
+			height: 0;
+		}
+		to {
+			height: var(--height);
+		}
+	}
+
+	@keyframes collapse-close {
+		from {
+			height: var(--height);
+		}
+		to {
+			height: 0;
+		}
+	}
 }
 
 @layer base {
@@ -159,6 +180,25 @@
 	}
 	body {
 		@apply bg-background text-foreground;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		:root {
+			interpolate-size: allow-keywords;
+		}
+
+		details::details-content {
+			height: 0;
+			overflow: clip;
+			overflow-clip-margin: 4px;
+			transition:
+				height 200ms ease-out,
+				content-visibility 200ms allow-discrete;
+		}
+
+		details[open]::details-content {
+			height: auto;
+		}
 	}
 }
 
@@ -307,4 +347,10 @@
 	--sidebar-accent-foreground: #1e1e2e; /* base */
 	--sidebar-border: #6c7086; /* overlay0 */
 	--sidebar-ring: #89b4fa; /* blue */
+}
+
+@utility animate-enter {
+	@media (prefers-reduced-motion: no-preference) {
+		@apply animate-in duration-200 fade-in slide-in-from-bottom-2;
+	}
 }

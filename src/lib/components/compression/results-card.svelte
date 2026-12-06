@@ -41,7 +41,7 @@
 	const createBlob = (): Blob => new Blob([new Uint8Array(result.data)], { type: 'video/mp4' });
 </script>
 
-<section class="flex h-full flex-col gap-5" aria-live="polite">
+<section class="flex h-full animate-enter flex-col gap-5" aria-live="polite">
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 class="text-lg font-bold">
 			{result.audioOnly ? m.audio_processing_results() : m.results()}
@@ -78,7 +78,7 @@
 			fileName={downloadName}
 			mimeType="video/mp4"
 			onclick={onDownload}
-			class="flex min-h-12 w-full items-center justify-center gap-2 border-2 border-input bg-primary px-4 text-lg font-bold text-primary-foreground shadow-md transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0"
+			class="flex min-h-12 w-full items-center justify-center gap-2 border-2 border-input bg-primary px-4 text-lg font-bold text-primary-foreground shadow-md transition hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:shadow-none motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0.5"
 		>
 			<Download class="h-5 w-5" aria-hidden="true" />
 			{m.download_compressed()}
@@ -86,7 +86,7 @@
 		<button
 			type="button"
 			onclick={onReset}
-			class="min-h-11 w-full border-2 border-input bg-background px-4 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+			class="min-h-11 w-full border-2 border-input bg-background px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
 		>
 			{m.change_settings()}
 		</button>

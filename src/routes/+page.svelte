@@ -371,10 +371,10 @@
 
 {#if dragDepth > 0 && !isProcessing}
 	<div
-		class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-6 backdrop-blur-sm"
+		class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-6 backdrop-blur-sm duration-150 fade-in motion-safe:animate-in"
 	>
 		<div
-			class="rounded-lg border-4 border-dashed border-primary px-10 py-8 text-center text-2xl font-bold"
+			class="rounded-lg border-4 border-dashed border-primary px-10 py-8 text-center text-2xl font-bold duration-200 zoom-in-95 motion-safe:animate-in"
 		>
 			{m.drop_video_here()}
 		</div>
@@ -395,7 +395,10 @@
 	</header>
 
 	{#if errorMessage}
-		<p role="alert" class="mb-6 border-2 border-destructive bg-background p-3 text-sm font-medium">
+		<p
+			role="alert"
+			class="mb-6 animate-enter border-2 border-destructive bg-background p-3 text-sm font-medium"
+		>
 			{errorMessage}
 		</p>
 	{/if}
@@ -411,11 +414,13 @@
 			>
 				<FileUpload.Label class="sr-only">{m.choose_video_file()}</FileUpload.Label>
 				{#if selectedFile}
-					<div class="flex h-full flex-col gap-4">
+					<div class="flex h-full animate-enter flex-col gap-4">
 						<h2 class="text-lg font-bold">{m.video_information()}</h2>
 						<p class="truncate font-mono text-sm" title={selectedFile.name}>{selectedFile.name}</p>
 						{#if videoMetadata}
-							<dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t-2 border-input pt-4 text-sm">
+							<dl
+								class="grid grid-cols-2 gap-x-4 gap-y-3 border-t-2 border-input pt-4 text-sm duration-300 fade-in motion-safe:animate-in"
+							>
 								<div>
 									<dt class="text-muted-foreground">{m.duration()}</dt>
 									<dd class="font-mono">{formatDuration(videoMetadata.duration)}</dd>
@@ -449,13 +454,16 @@
 				{:else}
 					<FileUpload.Dropzone
 						aria-label={m.choose_video_file()}
-						class="flex h-full min-h-72 cursor-pointer flex-col items-center justify-center gap-4 border-2 border-dashed border-input bg-muted p-6 text-center hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+						class="group flex h-full min-h-72 cursor-pointer flex-col items-center justify-center gap-4 border-2 border-dashed border-input bg-muted p-6 text-center transition-colors hover:border-primary hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
 					>
-						<Upload class="h-8 w-8" aria-hidden="true" />
+						<Upload
+							class="h-8 w-8 transition-transform motion-safe:group-hover:-translate-y-1"
+							aria-hidden="true"
+						/>
 						<span class="text-2xl font-bold">{m.drop_video_here()}</span>
 						<span class="text-sm text-muted-foreground">{m.upload_description()}</span>
 						<span
-							class="border-2 border-input bg-primary px-4 py-2 font-bold text-primary-foreground shadow-sm"
+							class="border-2 border-input bg-primary px-4 py-2 font-bold text-primary-foreground shadow-sm transition-transform motion-safe:group-hover:-translate-y-0.5"
 						>
 							{m.choose_video_file()}
 						</span>
@@ -482,13 +490,16 @@
 					/>
 
 					{#if isFileSmallerThanTarget}
-						<p role="status" class="border-2 border-input bg-secondary/30 p-3 text-sm">
+						<p
+							role="status"
+							class="animate-enter border-2 border-input bg-secondary/30 p-3 text-sm"
+						>
 							{m.small_video_warning()}
 						</p>
 					{/if}
 
 					{#if isTargetUnreachable}
-						<p role="alert" class="border-2 border-destructive p-3 text-sm">
+						<p role="alert" class="animate-enter border-2 border-destructive p-3 text-sm">
 							{m.target_unreachable_error({ minimum: formatFileSize(minimumSize) })}
 						</p>
 					{/if}
@@ -510,7 +521,7 @@
 								isAnalyzing ||
 								isProcessing ||
 								isTargetUnreachable}
-							class="min-h-12 w-full border-2 border-input bg-primary px-4 text-lg font-bold text-primary-foreground shadow-md transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-dashed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+							class="min-h-12 w-full border-2 border-input bg-primary px-4 text-lg font-bold text-primary-foreground shadow-md transition hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-dashed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:translate-y-0.5"
 						>
 							{#if isProcessing}
 								{audioOnlyMode ? m.processing_audio() : m.compressing()}
@@ -520,11 +531,13 @@
 						</button>
 
 						{#if isProcessing && activeEngine === 'ffmpeg' && !audioOnlyMode}
-							<p class="border-2 border-input p-3 text-sm">{m.slow_engine_notice()}</p>
+							<p class="animate-enter border-2 border-input p-3 text-sm">
+								{m.slow_engine_notice()}
+							</p>
 						{/if}
 
 						{#if isProcessing && progress > 0}
-							<Progress.Root value={progress} class="space-y-2">
+							<Progress.Root value={progress} class="animate-enter space-y-2">
 								<div class="flex justify-between text-sm">
 									<Progress.Label>
 										{m.progress()}
@@ -542,7 +555,9 @@
 									</span>
 								</div>
 								<Progress.Track class="h-4 w-full border-2 border-input bg-muted">
-									<Progress.Range class="h-full bg-primary transition-[width]" />
+									<Progress.Range
+										class="h-full bg-primary duration-300 ease-out motion-safe:transition-[width]"
+									/>
 								</Progress.Track>
 								{#if activeEngine}
 									<p class="text-xs text-muted-foreground">

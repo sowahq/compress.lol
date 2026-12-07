@@ -9,6 +9,9 @@ export const localizedPageUrl = (pathname: string, locale: Locale): string => {
 	return url.href;
 };
 
+export const localizedPagePath = (pathname: string, locale: Locale): string =>
+	new URL(localizedPageUrl(pathname, locale)).pathname;
+
 export const OG_IMAGE = {
 	url: `${SITE_URL}/og.png`,
 	type: 'image/png',

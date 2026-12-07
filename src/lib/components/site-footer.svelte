@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import { localizeHref } from '$lib/paraglide/runtime.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
+	import { localizedPagePath } from '$lib/seo';
 	import { PLATFORM_PAGES, PLATFORM_SLUGS, platformPath } from '$lib/platform-pages';
 </script>
 
@@ -12,7 +13,10 @@
 		<ul class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
 			{#each PLATFORM_SLUGS as slug (slug)}
 				<li>
-					<a class="text-primary underline" href={localizeHref(platformPath(slug))}>
+					<a
+						class="text-primary underline"
+						href={localizedPagePath(platformPath(slug), getLocale())}
+					>
 						{PLATFORM_PAGES[slug].link()}
 					</a>
 				</li>

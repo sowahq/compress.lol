@@ -1,7 +1,8 @@
 import type { RequestHandler } from './$types';
 import { pageAlternates } from '$lib/seo';
+import { PLATFORM_SLUGS, platformPath } from '$lib/platform-pages';
 
-const INDEXED_PATHS = ['/'];
+const INDEXED_PATHS = ['/', ...PLATFORM_SLUGS.map(platformPath)];
 
 const urlEntry = (pathname: string): string => {
 	const alternates = pageAlternates(pathname);

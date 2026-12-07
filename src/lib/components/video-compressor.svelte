@@ -46,6 +46,12 @@
 	} from '$lib/analytics';
 	import { carriesFiles, nextDragDepth } from '$lib/file-drop';
 
+	interface Props {
+		initialPresetId?: string;
+	}
+
+	let { initialPresetId }: Props = $props();
+
 	let ffmpegLoading = $state(false);
 	let isAnalyzing = $state(false);
 	let analysis = $state<VideoAnalysis | null>(null);
@@ -69,16 +75,20 @@
 	const TARGET_STORAGE_KEY = 'target';
 	const LEGACY_TARGET_STORAGE_KEY = 'targetSize';
 
-	let targetSelection = $state<TargetSelection>(DEFAULT_SELECTION);
+	let targetSelection = $state<TargetSelection>(
+		initialPresetId ? { presetId: initialPresetId, customMb: null } : DEFAULT_SELECTION
+	);
 	const target = $derived(resolveTarget(targetSelection));
 
 	onMount(() => {
-		try {
-			targetSelection = restoreSelection(
-				localStorage.getItem(TARGET_STORAGE_KEY),
-				localStorage.getItem(LEGACY_TARGET_STORAGE_KEY)
-			);
-		} catch (e) {}
+		if (!initialPresetId) {
+			try {
+				targetSelection = restoreSelection(
+					localStorage.getItem(TARGET_STORAGE_KEY),
+					localStorage.getItem(LEGACY_TARGET_STORAGE_KEY)
+				);
+			} catch (e) {}
+		}
 		return () => void compressor.dispose();
 	});
 
